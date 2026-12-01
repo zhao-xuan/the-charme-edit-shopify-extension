@@ -107,6 +107,10 @@ export function settings() {
   return DEFAULT_SETTINGS
 }
 
+export function hasLoadedSettings() {
+  return cache !== null
+}
+
 /** Shallow-merge stored settings over the defaults so missing keys are safe. */
 function mergeDefaults(data) {
   const d = data && typeof data === 'object' ? data : {}

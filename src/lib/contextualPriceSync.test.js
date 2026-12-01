@@ -2,7 +2,8 @@ test('confirmed market prices do not show the recurring decoration estimate noti
   const source = readFileSync(new URL('../customizer/CustomizerPage.jsx', import.meta.url), 'utf8')
   const code = source.slice(source.indexOf('  const priceNotice ='), source.indexOf('  const priceBar ='))
   for (const currency of ['GBP', 'AUD', 'USD']) {
-    const notice = ({ failed = false, price, marketMode = false, marketStatus = 'ready', decorationsReady = true } = {}) => vm.runInNewContext(`${code}\npriceNotice`, {
+    const notice = ({ failed = false, price, marketMode = false, marketStatus = 'ready', decorationsReady = true, fallback = false } = {}) => vm.runInNewContext(`${code}\npriceNotice`, {
+      cartFallback: fallback,
       priceLookupFailed: failed,
       pricingUnavailable: false,
       livePresentmentCasePrice: price,
@@ -14,6 +15,7 @@ test('confirmed market prices do not show the recurring decoration estimate noti
     })
     assert.equal(notice({ price: { amount: 32 } }), '')
     assert.equal(notice({ failed: true }), 'price.marketUnavailable')
+    assert.equal(notice({ failed: true, fallback: true }), 'price.cartFallback')
     assert.equal(notice(), 'price.marketLoading')
     assert.equal(notice({ price: { amount: 32 }, marketMode: true, marketStatus: 'loading' }), 'price.marketLoading')
     assert.equal(notice({ price: { amount: 32 }, marketMode: true, decorationsReady: false }), 'price.marketUnavailable')

@@ -53,7 +53,7 @@ function notify() {
   for (const listener of listeners) listener()
 }
 
-export async function loadRemoteCatalog({ fresh = true, preserveOnFailure = false } = {}) {
+export async function loadRemoteCatalog({ fresh = false, preserveOnFailure = false } = {}) {
   if (typeof fetch === 'undefined') return null
   const retryDelays = [0, 150, 500]
   for (const delay of retryDelays) {
@@ -87,6 +87,10 @@ export async function loadRemoteCatalog({ fresh = true, preserveOnFailure = fals
 
 export function remoteCatalogFailed() {
   return failed
+}
+
+export function remoteCatalogHasSnapshot() {
+  return !!cache && cache !== EMPTY_REMOTE
 }
 
 /** The remote catalogue snapshot, or null if not loaded. */

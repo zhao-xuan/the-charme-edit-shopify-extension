@@ -247,7 +247,7 @@ test('remote visibility overrides apply to managed charms and bundled fallback s
   assert.deepEqual(catalog.ids(), ['kept'])
 })
 
-test('remote loader bypasses server cache on open and notifies already-open consumers on refresh', async (t) => {
+test('remote loader uses the server cache on open and notifies already-open consumers on refresh', async (t) => {
   const urls = []
   let count = 0
   let updates = 0
@@ -259,7 +259,7 @@ test('remote loader bypasses server cache on open and notifies already-open cons
   })
   assert.equal((await loadRemoteCatalog()).charms.length, 1)
   assert.deepEqual((await loadRemoteCatalog({ fresh: false, preserveOnFailure: true })).charms, [])
-  assert.deepEqual(urls, ['/api/catalog?fresh=1', '/api/catalog'])
+  assert.deepEqual(urls, ['/api/catalog', '/api/catalog'])
   assert.equal(updates, 2)
   assert.equal(remoteCatalogFailed(), false)
 })
@@ -308,7 +308,7 @@ test('same-origin custom designer fails closed instead of restoring bundled char
   const result = await api.loadRemoteCatalog()
   assert.deepEqual([...result.charms], [])
   assert.equal(api.remoteCatalogFailed(), true)
-  assert.deepEqual(urls, Array(3).fill('/api/catalog?fresh=1'))
+  assert.deepEqual(urls, Array(3).fill('/api/catalog'))
 })
 
 test('admin deletion success requires a fresh catalogue without the deleted id', async () => {

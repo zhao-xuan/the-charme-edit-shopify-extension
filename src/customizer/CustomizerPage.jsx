@@ -36,7 +36,7 @@ import {
 } from '../lib/geometry'
 import { onMaskReady } from '../lib/charmMask'
 import { resolveAsset } from '../lib/assets'
-import { settings, loadSettings, onSettingsChange } from '../lib/settings'
+import { settings, loadSettings, onSettingsChange, hasLoadedSettings } from '../lib/settings'
 import { crossSellTitle } from '../lib/crossSellTitle'
 import { charmChargeLines } from '../lib/charmPricing'
 import { activeCurrency, designPriceEstimate, formatMoney, formatPresentmentMoney } from '../lib/money'
@@ -51,7 +51,8 @@ import {
   refreshPlacedLetterPrice,
 } from '../lib/marketPrices'
 import { API_BASE } from '../lib/apiBase'
-import { loadRemoteCatalog, onRemoteCatalogChange, remoteCatalog, remoteCatalogFailed } from '../lib/remoteCatalog'
+import { loadRemoteCatalog, onRemoteCatalogChange, remoteCatalog, remoteCatalogFailed, remoteCatalogHasSnapshot } from '../lib/remoteCatalog'
+import { canUseShopifyCartFallback } from '../lib/cartFallback'
 import { currentLang, t, tn } from '../lib/i18n'
 import { observeMediaQuery } from '../lib/mediaQuery'
 import { defaultMobileTrayPercent, defaultPreviewZoom } from '../lib/mobilePreview'
@@ -1775,6 +1776,14 @@ export default function CustomizerPage({
     prices: marketDecorationPrices,
     variantMap: marketVariantMap,
   }))
+  const cartFallback = pricingUnavailable && typeof window !== 'undefined' && canUseShopifyCartFallback({
+    cartBridge: new URLSearchParams(window.location.search).get('cart_bridge') === '1' && !!onPlaceOrder,
+    catalogConfirmed: remoteCatalogHasSnapshot(), settingsConfirmed: hasLoadedSettings(),
+    product, caseId: caseColourId, gelId: gelColourId, placed: summaryPlaced,
+    // The standalone bridge uses its built-in map and per-item variants, not
+    // arbitrary window.CharmeConfig mappings supplied by an embedded widget.
+    pricingGroups: appSettings.charmPricingGroups, variantMap: EMPTY_VARIANT_MAP, baseVariants: BASE_PRODUCT_VARIANTS,
+  })
   useEffect(() => {
     if (!pricingUnavailable) setPriceHelpDismissed(false)
   }, [pricingUnavailable])
@@ -1804,7 +1813,7 @@ export default function CustomizerPage({
       window.removeEventListener('focus', refresh)
     }
   }, [useMarketPrices])
-  const priceNotice = pricingUnavailable || priceLookupFailed || (useMarketPrices && currentMarketPriceStatus === 'error') ||
+  const priceNotice = cartFallback ? t('price.cartFallback') : pricingUnavailable || priceLookupFailed || (useMarketPrices && currentMarketPriceStatus === 'error') ||
     (useMarketPrices && currentMarketPriceStatus === 'ready' && !marketDecorationsReady)
     ? t('price.marketUnavailable', { currency: activeCurrency() })
     : !livePresentmentCasePrice || (useMarketPrices && currentMarketPriceStatus === 'loading')
@@ -1822,7 +1831,8 @@ export default function CustomizerPage({
       isSecondProduct={isSecondProduct}
       priceNotice={priceNotice}
       applyToteDiscount={applyToteDiscount}
-      canSubmit={marketQuoteReady}
+      canSubmit={marketQuoteReady || cartFallback}
+      unconfirmedPrice={cartFallback}
     />
   )
   const orderTotal = formatPresentmentMoney(priceEstimate.total)
@@ -1927,7 +1937,7 @@ export default function CustomizerPage({
   return (
     <>
       <Modal
-        open={pricingUnavailable && !priceHelpDismissed}
+        open={pricingUnavailable && !priceHelpDismissed && !cartFallback}
         onCancel={() => setPriceHelpDismissed(true)}
         title={t('price.helpTitle')}
         centered
@@ -2122,9 +2132,9 @@ export default function CustomizerPage({
             aria-describedby={!validation.ok ? 'mobile-order-requirements' : undefined}
             onClick={attemptOrder}
           >
-            <PriceText price={orderTotal} text={isSecondProduct
+            {cartFallback ? t('cta.continueToCart') : <PriceText price={orderTotal} text={isSecondProduct
               ? t('cta.addSecondProduct', { price: orderTotal })
-              : t('cta.addToCart', { noun: orderNoun, price: orderTotal })} />
+              : t('cta.addToCart', { noun: orderNoun, price: orderTotal })} />}
           </button>
           </div>
         </div>
@@ -2248,7 +2258,8 @@ export default function CustomizerPage({
         onPlaceOrder={handlePlaceOrder}
         pricingGroups={marketPricingGroups}
         applyToteDiscount={applyToteDiscount}
-        canSubmit={marketQuoteReady}
+        canSubmit={marketQuoteReady || cartFallback}
+        unconfirmedPrice={cartFallback}
         priceNotice={priceNotice}
         wordGroups={wordGroups}
       />

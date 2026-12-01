@@ -17,6 +17,7 @@ export default function PriceBar({
   pricingGroups = settings().charmPricingGroups,
   applyToteDiscount = true,
   canSubmit = true,
+  unconfirmedPrice = false,
 }) {
   const isTote = product.kind === 'tote'
   const { rawCharmTotal, discountRate, discountAmount, casePrice, total } = designPriceEstimate(
@@ -98,9 +99,9 @@ export default function PriceBar({
       {compact && !ok && <div className="pricebar__warnings" role="status">{warnings.join(' · ')}</div>}
       {priceNotice && <p className="hint" role="status">{priceNotice}</p>}
       <Button block type="primary" size="large" disabled={!ok || !canSubmit} onClick={onSubmit}>
-        <PriceText price={formatTotal(total, { whole: true })} text={isSecondProduct
+        {unconfirmedPrice ? t('cta.continueToCart') : <PriceText price={formatTotal(total, { whole: true })} text={isSecondProduct
           ? t('cta.addSecondProduct', { price: formatTotal(total, { whole: true }) })
-          : t('cta.addToCart', { noun, price: formatTotal(total, { whole: true }) })} />
+          : t('cta.addToCart', { noun, price: formatTotal(total, { whole: true }) })} />}
       </Button>
     </div>
   )

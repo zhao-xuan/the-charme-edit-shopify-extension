@@ -96,6 +96,8 @@ const DICT = {
     'price.estimatedTotal': 'Estimated total',
     'price.marketLoading': 'Confirming market price. {currency} estimate shown.',
     'price.marketUnavailable': 'Shopify prices unavailable. Please retry before ordering.',
+    'price.cartFallback': 'Prices shown are estimates. Review the final price and discounts in your Shopify cart.',
+    'cta.continueToCart': 'Continue to cart',
     'price.helpTitle': 'Prices could not be loaded',
     'price.helpBody': 'We could not confirm the Shopify price for your product, charms or patches. This does not necessarily mean they are sold out.',
     'price.helpRecovery': 'Please retry. If this continues, try another browser (such as Safari), a new browser profile, then reopen the customizer.',
@@ -206,6 +208,8 @@ const DICT = {
 
   zh: {
     'price.marketUnavailable': '暂时无法获取 Shopify 价格，请重试后再下单。',
+    'price.cartFallback': '显示的价格仅供参考，请在购物车中核对最终价格和折扣。',
+    'cta.continueToCart': '前往购物车',
     'price.helpTitle': '暂时无法加载价格',
     'price.helpBody': '无法确认产品、挂饰或贴布的 Shopify 价格。这不一定代表商品已售罄。',
     'price.helpRecovery': '请重试。如果问题持续，请换用其他浏览器（如 Safari）或新的浏览器个人资料，然后重新打开定制器。',

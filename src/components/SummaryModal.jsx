@@ -70,6 +70,7 @@ export default function SummaryModal({
   pricingGroups = settings().charmPricingGroups,
   applyToteDiscount = true,
   canSubmit = true,
+  unconfirmedPrice = false,
   priceNotice = '',
   wordGroups = [],
 }) {
@@ -283,7 +284,7 @@ export default function SummaryModal({
       icon={<ShoppingOutlined />}
       onClick={placeOrder}
     >
-      <PriceText price={formatTotal(total, { whole: true })} text={t('cta.addToCart', { noun, price: formatTotal(total, { whole: true }) })} />
+      {unconfirmedPrice ? t('cta.continueToCart') : <PriceText price={formatTotal(total, { whole: true })} text={t('cta.addToCart', { noun, price: formatTotal(total, { whole: true }) })} />}
     </Button>
   )
 
@@ -415,7 +416,7 @@ export default function SummaryModal({
             )}
             <Divider style={{ margin: '10px 0' }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <span>{t('price.total')}</span>
+              <span>{t(unconfirmedPrice ? 'price.estimatedTotal' : 'price.total')}</span>
               <span style={{ fontSize: 26, fontWeight: 600 }}>{formatTotal(total)}</span>
             </div>
             {priceNotice && <p className="hint" role="status">{priceNotice}</p>}
