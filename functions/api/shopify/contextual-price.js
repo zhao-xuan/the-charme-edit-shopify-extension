@@ -1,4 +1,5 @@
 import { bad, json, shopifyAdmin } from '../_lib.js'
+import { stagingSinglePrice, useStagingSnapshot } from '../_staging-snapshot.js'
 
 const QUERY = `
   query ContextualVariantPrice($id: ID!, $country: CountryCode!) {
@@ -18,6 +19,13 @@ export async function onRequestGet({ request, env }) {
   const country = String(url.searchParams.get('country') || '').toUpperCase()
   if (!/^\d{8,20}$/.test(variantId) || !/^[A-Z]{2}$/.test(country)) {
     return bad('variant and country are required')
+  }
+
+  if (useStagingSnapshot(request, env)) {
+    try {
+      const quote = await stagingSinglePrice(env, country, variantId)
+      return json({ ...quote, source: 'staging-price-cache' })
+    } catch (error) { console.error('[Charmé] staging price snapshot failed', error.message); return bad('Staging prices unavailable', 503) }
   }
 
   try {

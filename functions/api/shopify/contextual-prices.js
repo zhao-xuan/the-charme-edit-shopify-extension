@@ -1,4 +1,5 @@
 import { bad, json, shopifyAdmin } from '../_lib.js'
+import { stagingBatchPrices, useStagingSnapshot } from '../_staging-snapshot.js'
 
 const cors = {
   'access-control-allow-origin': '*',
@@ -27,6 +28,12 @@ export async function onRequestPost({ request, env }) {
   if (!/^[A-Z]{2}$/.test(country)) return bad('country is required')
   if (!variantIds.length || variantIds.length > 250 || variantIds.some((id) => !/^\d{8,20}$/.test(id))) {
     return bad('variantIds must contain 1-250 Shopify variant IDs')
+  }
+
+  if (useStagingSnapshot(request, env)) {
+    try {
+      return json({ prices: await stagingBatchPrices(env, country, variantIds), source: 'staging-price-cache' }, { headers: cors })
+    } catch (error) { console.error('[Charmé] staging prices snapshot failed', error.message); return bad('Staging prices unavailable', 503) }
   }
 
   try {

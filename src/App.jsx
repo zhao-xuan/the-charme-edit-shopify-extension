@@ -123,6 +123,8 @@ configureEditorCurrency()
 const editorCart =
   typeof window === 'undefined'
     ? null
+    : import.meta.env.MODE === 'staging'
+    ? { onPlaceOrder: async () => { throw new Error('Staging preview: checkout is disabled to protect the live store.') }, goToCart: () => {} }
     : createStorefrontCartHandler({
         storeUrl: editorCartDestination.origin,
         cartUrl: editorCartDestination.href,

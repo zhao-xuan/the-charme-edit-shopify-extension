@@ -5,6 +5,7 @@
 // Shopify backend is configured; otherwise the legacy Cloudflare D1 store. The
 // JSON response shape is identical either way, so the widget is agnostic.
 import { bad, json, rowToCharm, rowToProduct, shopifyAdmin } from './_lib.js'
+import { readStagingCatalog, useStagingSnapshot } from './_staging-snapshot.js'
 import {
   TYPES,
   shopifyConfigured,
@@ -167,6 +168,10 @@ async function rebuild(env, waitUntil, fresh = false) {
 const respond = (entry, state) => json(entry.data, { headers: { 'x-catalog-cache': state } })
 
 export async function onRequestGet({ request, env, waitUntil }) {
+  if (useStagingSnapshot(request, env)) {
+    try { return json(await readStagingCatalog(env, waitUntil), { headers: { 'x-catalog-source': 'staging-snapshot' } }) }
+    catch (error) { console.error('[Charmé] staging catalogue snapshot failed', error.message); return bad('Staging catalogue unavailable', 503) }
+  }
   // ---- Shopify-native store (metaobjects) ----
   if (shopifyConfigured(env)) {
     const fresh = !!request && new URL(request.url).searchParams.has('fresh')
