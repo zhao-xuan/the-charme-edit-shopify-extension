@@ -10,6 +10,7 @@ import { TYPES, shopifyConfigured, saveRecord, getRecord, storeImageToFiles } fr
 import { DEFAULT_CHARM_PRICING_GROUPS } from '../../src/lib/charmPricing.js'
 import { useStagingSnapshot } from './_staging-snapshot.js'
 import stagingTaxonomy from './_staging-charm-taxonomy.js'
+import stagingPatchTaxonomy from './_staging-patch-taxonomy.js'
 
 const SETTINGS_HANDLE = 'app-settings'
 const KV_KEY = 'settings:app'
@@ -70,16 +71,18 @@ export async function onRequestGet({ request, env }) {
       // Keep the merchant's charm ordering in the isolated preview; preserve all
       // other staging settings and fall back if the live settings are offline.
       let taxonomy = stagingTaxonomy
+      let patchTaxonomy = stagingPatchTaxonomy
       try {
         const response = await fetch('https://design.thecharmeedit.com/api/settings', { signal: AbortSignal.timeout(5000) })
         if (response.ok) {
           const live = await response.json()
           if (Array.isArray(live?.taxonomy?.categoryOrder) && live.taxonomy.subOrder && live.taxonomy.charmOrder) taxonomy = live.taxonomy
+          if (Array.isArray(live?.patchTaxonomy?.categoryOrder) && live.patchTaxonomy.subOrder && live.patchTaxonomy.patchOrder) patchTaxonomy = live.patchTaxonomy
         }
       } catch (error) {
         console.warn('[Charmé staging] charm order refresh failed', error.message)
       }
-      rec = { ...rec, taxonomy }
+      rec = { ...rec, taxonomy, patchTaxonomy }
     }
     return json(rec, { headers: cors })
   } catch (error) {

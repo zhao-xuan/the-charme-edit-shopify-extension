@@ -8,14 +8,18 @@ test('staging restores live charm order without replacing other settings and kee
   const env = { DB: {}, SHOPIFY_STORE: 'charme-editor-staging.myshopify.com', IMAGES: { get: async () => JSON.stringify({ crossSellHint: 'keep' }) } }
   const request = new Request('https://price-recovery-preview.charme-editor-staging.pages.dev/api/settings')
   const taxonomy = { categoryOrder: ['Gold', 'Silver'], subOrder: { Gold: ['Stars', 'Moon'] }, charmOrder: { 'Gold::Stars': ['b', 'a'] } }
-  const mock = t.mock.method(globalThis, 'fetch', async () => Response.json({ taxonomy }))
+  const patchTaxonomy = { categoryOrder: ['Graphic'], subOrder: { Graphic: ['Sports', 'Letters'] }, patchOrder: { 'Graphic::Sports': ['b', 'a'] } }
+  const mock = t.mock.method(globalThis, 'fetch', async () => Response.json({ taxonomy, patchTaxonomy }))
   const result = await (await getSettings({ request, env })).json()
   assert.deepEqual(result.taxonomy, taxonomy)
+  assert.deepEqual(result.patchTaxonomy, patchTaxonomy)
   assert.equal(result.crossSellHint, 'keep')
   mock.mock.mockImplementation(async () => { throw new Error('offline') })
   const fallback = await (await getSettings({ request, env })).json()
   assert.ok(fallback.taxonomy.subOrder.Gold.length > 0)
   assert.ok(Object.keys(fallback.taxonomy.charmOrder).length > 0)
+  assert.ok(fallback.patchTaxonomy.subOrder.Graphic.length > 0)
+  assert.ok(Object.keys(fallback.patchTaxonomy.patchOrder).length > 0)
   const prod = await (await getSettings({ request: new Request('https://design.thecharmeedit.com/api/settings'), env })).json()
   assert.deepEqual(prod, { crossSellHint: 'keep' })
 })
