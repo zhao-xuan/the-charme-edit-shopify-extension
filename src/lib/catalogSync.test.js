@@ -202,16 +202,16 @@ test('charm card order works without an explicit section order, including missin
   assert.deepEqual(catalog.groups()[0].items.map((item) => item.id), ['first', 'last'])
 })
 
-test('unlisted phone tabs retain the admin catalogue first-seen order', () => {
+test('unlisted phone tabs retain the curated default order', () => {
   const catalog = catalogHarness()
   catalog.setRemote({ charms: [
     { ...catalog.item('silver'), category: 'Silver' },
     { ...catalog.item('gold'), category: 'Gold' },
     { ...catalog.item('colourful'), category: 'Colourful' },
   ], patches: [] })
-  assert.deepEqual(catalog.groups().map((group) => group.key), ['silver', 'gold', 'colourful'])
+  assert.deepEqual(catalog.groups().map((group) => group.key), ['gold', 'silver', 'colourful'])
   catalog.setSettings({ taxonomy: { categoryOrder: ['Colourful'] } })
-  assert.deepEqual(catalog.groups().map((group) => group.key), ['colourful', 'silver', 'gold'])
+  assert.deepEqual(catalog.groups().map((group) => group.key), ['colourful', 'gold', 'silver'])
 })
 
 test('settings-only updates invalidate the patch catalogue and reorder an already-loaded tray', () => {

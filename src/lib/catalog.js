@@ -379,11 +379,10 @@ export function trayGroups(kind) {
 
   // Apply the merchant's saved display order (Admin → Categories & order):
   // category TABS, then sub-category SECTIONS and the charms within each section.
-  // Anything not listed keeps its natural (first-seen) order after the listed
-  // ones (stable).
+  // Unlisted tabs retain the curated default order after the listed ones.
   const tax = phoneTaxonomy(settings().taxonomy)
   const byKey = new Map(groups.map((group) => [group.key, group]))
-  const categoryKeys = [...new Set(CHARMS.map((charm) => charm.category))].filter((key) => byKey.has(key))
+  const categoryKeys = groups.map((group) => group.key)
   return orderList(categoryKeys, tax.categoryOrder).map((key) => {
     const group = byKey.get(key)
     return { ...group, items: orderByTaxonomy(group.items, tax) }
