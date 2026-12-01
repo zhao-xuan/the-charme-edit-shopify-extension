@@ -9,10 +9,12 @@ test('staging restores live charm order without replacing other settings and kee
   const request = new Request('https://price-recovery-preview.charme-editor-staging.pages.dev/api/settings')
   const taxonomy = { categoryOrder: ['Gold', 'Silver'], subOrder: { Gold: ['Stars', 'Moon'] }, charmOrder: { 'Gold::Stars': ['b', 'a'] } }
   const patchTaxonomy = { categoryOrder: ['Graphic'], subOrder: { Graphic: ['Sports', 'Letters'] }, patchOrder: { 'Graphic::Sports': ['b', 'a'] } }
-  const mock = t.mock.method(globalThis, 'fetch', async () => Response.json({ taxonomy, patchTaxonomy }))
+  const charmPricingGroups = [{ id: 'shells', collection: 'Mini Shells', quantity: 3, price: 2, shopifyVariantId: '55868894216570' }]
+  const mock = t.mock.method(globalThis, 'fetch', async () => Response.json({ taxonomy, patchTaxonomy, charmPricingGroups }))
   const result = await (await getSettings({ request, env })).json()
   assert.deepEqual(result.taxonomy, taxonomy)
   assert.deepEqual(result.patchTaxonomy, patchTaxonomy)
+  assert.deepEqual(result.charmPricingGroups, charmPricingGroups)
   assert.equal(result.crossSellHint, 'keep')
   mock.mock.mockImplementation(async () => { throw new Error('offline') })
   const fallback = await (await getSettings({ request, env })).json()
@@ -20,6 +22,7 @@ test('staging restores live charm order without replacing other settings and kee
   assert.ok(Object.keys(fallback.taxonomy.charmOrder).length > 0)
   assert.ok(fallback.patchTaxonomy.subOrder.Graphic.length > 0)
   assert.ok(Object.keys(fallback.patchTaxonomy.patchOrder).length > 0)
+  assert.ok(fallback.charmPricingGroups.length > 0)
   const prod = await (await getSettings({ request: new Request('https://design.thecharmeedit.com/api/settings'), env })).json()
   assert.deepEqual(prod, { crossSellHint: 'keep' })
 })
