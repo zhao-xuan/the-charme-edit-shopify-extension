@@ -8,6 +8,8 @@
 import { json, bad, makeId, requireAdmin, storeImage } from './_lib.js'
 import { TYPES, shopifyConfigured, saveRecord, getRecord, storeImageToFiles } from './_shopify-store.js'
 import { DEFAULT_CHARM_PRICING_GROUPS } from '../../src/lib/charmPricing.js'
+import { useStagingSnapshot } from './_staging-snapshot.js'
+import stagingTaxonomy from './_staging-charm-taxonomy.js'
 
 const SETTINGS_HANDLE = 'app-settings'
 const KV_KEY = 'settings:app'
@@ -55,21 +57,35 @@ async function storeCrossSellImage(env, dataUrl, option, index) {
   throw new Error('no image storage configured')
 }
 
-export async function onRequestGet({ env }) {
+export async function onRequestGet({ request, env }) {
   try {
+    let rec = {}
     if (shopifyConfigured(env)) {
-      const rec = await getRecord(env, TYPES.override, SETTINGS_HANDLE)
-      return json(clean(rec) || {}, { headers: cors })
-    }
-    if (env.IMAGES) {
+      rec = clean(await getRecord(env, TYPES.override, SETTINGS_HANDLE)) || {}
+    } else if (env.IMAGES) {
       const raw = await env.IMAGES.get(KV_KEY)
-      return json(raw ? JSON.parse(raw) : {}, { headers: cors })
+      rec = raw ? JSON.parse(raw) : {}
     }
+    if (useStagingSnapshot(request, env)) {
+      // Keep the merchant's charm ordering in the isolated preview; preserve all
+      // other staging settings and fall back if the live settings are offline.
+      let taxonomy = stagingTaxonomy
+      try {
+        const response = await fetch('https://design.thecharmeedit.com/api/settings', { signal: AbortSignal.timeout(5000) })
+        if (response.ok) {
+          const live = await response.json()
+          if (Array.isArray(live?.taxonomy?.categoryOrder) && live.taxonomy.subOrder && live.taxonomy.charmOrder) taxonomy = live.taxonomy
+        }
+      } catch (error) {
+        console.warn('[Charmé staging] charm order refresh failed', error.message)
+      }
+      rec = { ...rec, taxonomy }
+    }
+    return json(rec, { headers: cors })
   } catch (error) {
     console.warn('[Charmé] settings read failed', error.message)
     return json({ error: 'Could not load the merchant settings' }, { status: 502, headers: cors })
   }
-  return json({}, { headers: cors })
 }
 
 export async function onRequestPost({ request, env }) {
