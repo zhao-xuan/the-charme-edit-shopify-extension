@@ -6,6 +6,7 @@
 // JSON response shape is identical either way, so the widget is agnostic.
 import { bad, json, rowToCharm, rowToProduct, shopifyAdmin } from './_lib.js'
 import { readStagingCatalog, useStagingSnapshot } from './_staging-snapshot.js'
+import { cacheProductionResult, useProductionCache, writeProductionCache } from './_production-cache.js'
 import {
   TYPES,
   shopifyConfigured,
@@ -175,6 +176,20 @@ export async function onRequestGet({ request, env, waitUntil }) {
   // ---- Shopify-native store (metaobjects) ----
   if (shopifyConfigured(env)) {
     const fresh = !!request && new URL(request.url).searchParams.has('fresh')
+    if (useProductionCache(request, env)) {
+      try {
+        if (fresh) {
+          const data = (await rebuild(env, waitUntil, true)).data
+          try { await writeProductionCache(env, 'catalog', 'customizer', data) } catch (error) { console.warn('[Charmé] catalog cache write failed', error.message) }
+          return json(data, { headers: { 'x-catalog-cache': 'fresh' } })
+        }
+        const data = await cacheProductionResult(env, 'catalog', 'customizer', () => buildShopifyCatalog(env), { staleWhileRefresh: true, waitUntil })
+        return json(data, { headers: { 'x-catalog-cache': 'persistent' } })
+      } catch (error) {
+        console.warn('[Charmé] catalog cache unavailable', error.message)
+        return bad('Could not load the Shopify catalogue', 502)
+      }
+    }
     const now = Date.now()
     let cached = memo
     if (!fresh) {

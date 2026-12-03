@@ -1,5 +1,6 @@
 import { bad, json, shopifyAdmin } from '../_lib.js'
 import { stagingSinglePrice, useStagingSnapshot } from '../_staging-snapshot.js'
+import { cacheProductionResult, useProductionCache } from '../_production-cache.js'
 
 const QUERY = `
   query ContextualVariantPrice($id: ID!, $country: CountryCode!) {
@@ -29,14 +30,21 @@ export async function onRequestGet({ request, env }) {
   }
 
   try {
+    const load = async () => {
     const data = await shopifyAdmin(env, QUERY, {
       id: `gid://shopify/ProductVariant/${variantId}`,
       country,
     })
     const price = data.productVariant?.contextualPricing?.price
     const amount = Number(price?.amount)
-    if (!(amount > 0) || !price?.currencyCode) return bad('No contextual price found', 404)
-    return json({ amount, currency: price.currencyCode, baseAmount: Number(data.productVariant.price), baseCurrency: data.shop.currencyCode })
+    if (!(amount > 0) || !price?.currencyCode) return null
+    return { amount, currency: price.currencyCode, baseAmount: Number(data.productVariant.price), baseCurrency: data.shop.currencyCode }
+    }
+    const quote = useProductionCache(request, env)
+      ? await cacheProductionResult(env, `single-price:${country}`, variantId, load, { shouldCache: Boolean })
+      : await load()
+    if (!quote) return bad('No contextual price found', 404)
+    return json(quote)
   } catch (error) {
     console.error('[Charmé] contextual price lookup failed', error)
     return bad('Could not load contextual price', 502)

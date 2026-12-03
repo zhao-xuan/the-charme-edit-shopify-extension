@@ -1,5 +1,6 @@
 import { bad, json, shopifyAdmin } from '../_lib.js'
 import { stagingBatchPrices, useStagingSnapshot } from '../_staging-snapshot.js'
+import { cacheProductionResult, useProductionCache } from '../_production-cache.js'
 
 const cors = {
   'access-control-allow-origin': '*',
@@ -37,6 +38,7 @@ export async function onRequestPost({ request, env }) {
   }
 
   try {
+    const load = async () => {
     const data = await shopifyAdmin(env, QUERY, {
       ids: variantIds.map((id) => `gid://shopify/ProductVariant/${id}`),
       country,
@@ -48,6 +50,11 @@ export async function onRequestPost({ request, env }) {
       if (!node?.id || price?.amount == null || !Number.isFinite(amount) || amount < 0 || !price?.currencyCode) continue
       prices[node.id.split('/').pop()] = { amount, currency: price.currencyCode }
     }
+    return prices
+    }
+    const prices = useProductionCache(request, env)
+      ? await cacheProductionResult(env, `batch-prices:${country}`, [...variantIds].sort().join(','), load, { shouldCache: value => variantIds.every(id => value[id] != null) })
+      : await load()
     return json({ prices }, { headers: cors })
   } catch (error) {
     console.error('[Charmé] contextual prices lookup failed', error)
